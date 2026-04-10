@@ -138,7 +138,7 @@ export async function analyzeCase(
   let retryCount = 0;
 
   // Use Flash for general chat to save quota, Pro for complex legal analysis
-  const modelName = (mode === 'chat' || mode === 'sections') ? "gemini-1.5-flash" : "gemini-1.5-pro";
+  const modelName = (mode === 'chat' || mode === 'sections') ? "gemini-3-flash-preview" : "gemini-3.1-pro-preview";
 
   const systemInstruction = INSTRUCTIONS[mode];
   const truncatedHistory = history.slice(-10);
@@ -278,9 +278,17 @@ export async function analyzeCase(
         return { text: "The legal engine is currently under heavy load (Quota Exceeded). Please wait a minute and try again. This is a temporary limit of the free API." };
       }
 
-      return { text: "I apologize, but I encountered an error while analyzing the case. Please try again or refine your input." };
+      // Provide more context for other errors to help debugging
+      const errorMessage = error?.message || error?.error?.message || "Unknown error";
+      console.error("Gemini API Error:", errorMessage);
+      
+      if (!apiKey) {
+        return { text: "API Key Error: The GEMINI_API_KEY is missing. Please ensure you have added it to your Vercel Environment Variables and re-deployed." };
+      }
+
+      return { text: `[Engine Error]: ${errorMessage}. Please try again or refine your input.` };
     }
   }
 
-  return { text: "I apologize, but I encountered an error while analyzing the case. Please try again or refine your input." };
+  return { text: "Critical Error: The analysis engine failed to complete the request after multiple attempts. Please check your connection and API key." };
 }
